@@ -86,6 +86,7 @@ export default function LatestPostsEdit( { attributes, setAttributes } ) {
 	const instanceId = useInstanceId( LatestPostsEdit );
 	const {
 		postType,
+		taxonomy: taxonomyProp,
 		postsToShow,
 		order,
 		orderBy,
@@ -134,10 +135,19 @@ export default function LatestPostsEdit( { attributes, setAttributes } ) {
 		authorList,
 		postTypes,
 		featuredImageObj,
+		taxonomyRestBase,
 	} = useSelect(
 		( select ) => {
-			const { getEntityRecords, getUsers, getMedia } = select( coreStore );
+			const {
+				getEntityRecords,
+				getUsers,
+				getMedia,
+				getTaxonomy,
+			} = select( coreStore );
 			const settings = select( blockEditorStore ).getSettings();
+			const taxonomy = postType === 'post' ? 'category' : taxonomyProp;
+			const taxonomyObj = taxonomy ? getTaxonomy( taxonomy ) : null;
+			const taxonomyRestBase = taxonomyObj?.rest_base ?? taxonomy;
 			const catIds =
 				categories && categories.length > 0
 					? categories.map( ( cat ) => cat.id )
@@ -151,15 +161,8 @@ export default function LatestPostsEdit( { attributes, setAttributes } ) {
 				_embed: 'wp:featuredmedia',
 			};
 
-			let taxonomy;
-			taxonomy = undefined;
-
-			if ( postType === 'post' ) {
-				latestPostsParam[ categories ] = catIds;
-				taxonomy = 'category';
-			} else {
-				latestPostsParam[ taxonomy ] = categories;
-				taxonomy = 'category';
+			if ( taxonomyRestBase && catIds.length ) {
+				latestPostsParam[ taxonomyRestBase ] = catIds;
 			}
 
 			const latestPostsQuery = Object.fromEntries(
@@ -188,6 +191,7 @@ export default function LatestPostsEdit( { attributes, setAttributes } ) {
 				authorList: getUsers( USERS_LIST_QUERY ),
 				postTypes: select( coreStore ).getPostTypes( { per_page: -1 } ),
 				featuredImageObj: featuredImageId ? getMedia( featuredImageId, { context: 'view' } ) : null,
+				taxonomyRestBase,
 			};
 		},
 		[
@@ -199,6 +203,7 @@ export default function LatestPostsEdit( { attributes, setAttributes } ) {
 			selectedAuthor,
 			postType,
 			featuredImageId,
+			taxonomyProp,
 		],
 	);
 

@@ -79,22 +79,18 @@ class Custom_Post_Type_Widget_Blocks_Latest_Posts {
 		$block_core_latest_posts_excerpt_length = $attributes['excerptLength'];
 		add_filter( 'excerpt_length', [ $this, 'block_core_latest_posts_get_excerpt_length' ], 20 );
 		if ( ! empty( $attributes['categories'] ) ) {
-				if ( 'post' === $attributes['postType'] && 'category' === $attributes['taxonomy'] ) {
-				$args['category__in'] = array_column( $attributes['categories'], 'id' );
-			}
-			else {
-				if ( $attributes['taxonomy'] ) {
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-					$args['tax_query'] = [
-						[
-							'taxonomy' => $attributes['taxonomy'],
-							'field'    => 'term_id',
-							'terms'    => [
-								$attributes['categories'],
-							],
-						],
-					];
-				}
+			$category_ids = array_map( 'absint', array_column( $attributes['categories'], 'id' ) );
+			if ( 'post' === $attributes['postType'] && 'category' === $attributes['taxonomy'] ) {
+				$args['category__in'] = $category_ids;
+			} elseif ( $attributes['taxonomy'] ) {
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				$args['tax_query'] = [
+					[
+						'taxonomy' => $attributes['taxonomy'],
+						'field'    => 'term_id',
+						'terms'    => $category_ids,
+					],
+				];
 			}
 		}
 
